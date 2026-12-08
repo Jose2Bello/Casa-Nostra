@@ -22,8 +22,6 @@ proyecto 2/
 │   └── grafo_matriz.hpp       <- Implementación con Matriz de Adyacencia
 ├── src/
 │   └── main.cpp               <- Demostración y menú interactivo
-├── tests/
-│   └── test_grafo.cpp         <- Suite de pruebas unitarias y resiliencia ante fallos
 └── bin/
     └── .gitkeep
 ```
@@ -114,13 +112,12 @@ Para cambiar a **Matriz de Adyacencia**, solo reemplaza `GrafoLista<T>` por `Gra
 
 ---
 
-## Compilación y pruebas
+## Compilación y ejecución
 
 ### Linux / macOS (`make`)
 ```bash
 make          # Compila la demo en bin/grafos_demo
 make run      # Compila y ejecuta la demo interactiva
-make test     # Compila y ejecuta la suite de pruebas unitarias
 ```
 
 ### Windows
@@ -130,5 +127,11 @@ make test     # Compila y ejecuta la suite de pruebas unitarias
 ### Compilación directa
 ```bash
 g++ -std=c++17 -Wall -Wextra -O2 -Iinclude src/main.cpp -o bin/grafos_demo
-g++ -std=c++17 -Wall -Wextra -O2 -Iinclude tests/test_grafo.cpp -o bin/test_grafo
 ```
+
+---
+
+## Integrantes
+
+- Sebastián Alsleben
+- José Bello
