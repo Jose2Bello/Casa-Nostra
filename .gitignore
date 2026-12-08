@@ -1,7 +1,11 @@
 # Ejecutables y binarios
+**/bin/*.exe
+**/bin/*.out
 bin/*.exe
 bin/*.out
-bin/mafia_sucesion
+proyectos 1/bin/mafia_sucesion
+proyecto 2/bin/grafos_demo
+proyecto 2/bin/test_grafo
 *.o
 *.obj
 *.a
