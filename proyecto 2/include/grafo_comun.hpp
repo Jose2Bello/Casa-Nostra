@@ -425,8 +425,13 @@ public:
     }
 
     ColaDinamica(const ColaDinamica& otro) : frente_(nullptr), fondo_(nullptr), tamano_(0) {
-        for (Nodo* actual = otro.frente_; actual != nullptr; actual = actual->siguiente) {
-            encolar(actual->dato);
+        try {
+            for (Nodo* actual = otro.frente_; actual != nullptr; actual = actual->siguiente) {
+                encolar(actual->dato);
+            }
+        } catch (...) {
+            limpiar();
+            throw;
         }
     }
 
@@ -535,13 +540,18 @@ public:
 
     PilaDinamica(const PilaDinamica& otro) : tope_(nullptr), tamano_(0) {
         if (otro.tamano_ == 0) return;
-        ArregloDinamico<T> temp;
-        temp.reservar(otro.tamano_);
-        for (Nodo* actual = otro.tope_; actual != nullptr; actual = actual->siguiente) {
-            temp.agregar(actual->dato);
-        }
-        for (std::size_t i = temp.tamano(); i > 0; --i) {
-            apilar(temp[i - 1]);
+        try {
+            ArregloDinamico<T> temp;
+            temp.reservar(otro.tamano_);
+            for (Nodo* actual = otro.tope_; actual != nullptr; actual = actual->siguiente) {
+                temp.agregar(actual->dato);
+            }
+            for (std::size_t i = temp.tamano(); i > 0; --i) {
+                apilar(temp[i - 1]);
+            }
+        } catch (...) {
+            limpiar();
+            throw;
         }
     }
 
