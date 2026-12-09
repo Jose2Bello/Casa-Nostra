@@ -1,6 +1,6 @@
 # Estructura Dinámica de Datos
 
-Repositorio de proyectos de la asignatura **Estructura Dinámica de Datos** (C++17, sin librerías externas ni contenedores de la STL).
+Repositorio de proyectos de la asignatura **Estructura Dinámica de Datos** (C++17, sin librerías externas ni contenedores de la STL; `std::string` solo se usa para texto y mensajes).
 
 ## Contenido del repositorio
 

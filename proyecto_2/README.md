@@ -1,6 +1,6 @@
 # Proyecto 2 — Librería Genérica de Grafos ("Incluir y Usar")
 
-Librería en C++17 *header-only* para trabajar con **grafos genéricos de cualquier tipo de dato** (`template <typename T>`), implementada **sin contenedores de la STL** (todas las estructuras dinámicas están construidas desde cero con memoria dinámica y RAII).
+Librería en C++17 *header-only* para trabajar con **grafos genéricos de cualquier tipo de dato** (`template <typename T>`), implementada **sin contenedores de la STL** (`vector`, `list`, `map`, `queue`, `stack`, etc.; todas las estructuras dinámicas están construidas desde cero con memoria dinámica y RAII). `std::string` se usa únicamente para mensajes y texto de la demostración, no como contenedor de la librería.
 
 Soporta de forma uniforme **Listas de Adyacencia** (`GrafoLista<T>`) y **Matrices de Adyacencia** (`GrafoMatriz<T>`), con protección estricta contra fallos de índice fuera de rango (*out of index*), desbordamientos aritméticos/de capacidad (*overflow*) y errores de memoria.
 
@@ -71,7 +71,7 @@ Las cabeceras de la librería viven en `src/`, así que al compilar tu programa 
 
 ### Soporte para cualquier tipo de dato (`T`)
 - Funciona con primitivos (`int`, `double`, `char`), `std::string` y **cualquier `struct` o `class`** propio.
-- Único requisito mínimo sobre `T`: ser copiable/movible y definir `operator==`.
+- Único requisito mínimo sobre `T`: ser copiable/movible y definir `operator==`. **No se exige constructor por defecto.**
 - Incluso si un `struct` **no** define `operator<<`, `imprimir()` compila y funciona de forma segura gracias a detección en tiempo de compilación (`EsImprimible<T>`).
 
 ---
