@@ -1,15 +1,15 @@
 CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Iinclude
+CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Isrc
 
 TARGET      = bin/grafos_demo
 TEST_TARGET = bin/test_grafo
 
 all: $(TARGET)
 
-$(TARGET): src/main.cpp include/*.hpp
+$(TARGET): src/main.cpp src/*.hpp
 	$(CXX) $(CXXFLAGS) src/main.cpp -o $(TARGET)
 
-$(TEST_TARGET): tests/test_grafo.cpp include/*.hpp
+$(TEST_TARGET): tests/test_grafo.cpp src/*.hpp
 	$(CXX) $(CXXFLAGS) tests/test_grafo.cpp -o $(TEST_TARGET)
 
 run: $(TARGET)

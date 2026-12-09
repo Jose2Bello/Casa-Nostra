@@ -1,4 +1,4 @@
-#include "../include/grafo.hpp"
+#include "grafo.hpp"
 
 #include <iostream>
 #include <limits>

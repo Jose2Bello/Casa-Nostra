@@ -15,13 +15,12 @@ proyecto_2/
 ├── compilar.bat
 ├── compilar_tests.bat
 ├── ejecutar.bat
-├── include/
+├── src/
 │   ├── grafo.hpp              <- Cabecera única "incluir y usar"
 │   ├── grafo_comun.hpp        <- Excepciones, seguridad anti-overflow y estructuras propias (sin STL)
 │   ├── grafo_algoritmos.hpp   <- Algoritmos genéricos (BFS, DFS, Dijkstra, Bellman-Ford, etc.)
 │   ├── grafo_lista.hpp        <- Implementación con Lista de Adyacencia
-│   └── grafo_matriz.hpp       <- Implementación con Matriz de Adyacencia
-├── src/
+│   ├── grafo_matriz.hpp       <- Implementación con Matriz de Adyacencia
 │   └── main.cpp               <- Demostración y menú interactivo
 ├── tests/
 │   └── test_grafo.cpp         <- Pruebas automatizadas de la librería
@@ -67,6 +66,8 @@ int main() {
 ```
 
 Para cambiar a **Matriz de Adyacencia**, solo reemplaza `GrafoLista<T>` por `GrafoMatriz<T>`: ambos comparten exactamente la misma API.
+
+Las cabeceras de la librería viven en `src/`, así que al compilar tu programa agrega `-Isrc` (o incluye la ruta completa) para que `#include "grafo.hpp"` se resuelva.
 
 ### Soporte para cualquier tipo de dato (`T`)
 - Funciona con primitivos (`int`, `double`, `char`), `std::string` y **cualquier `struct` o `class`** propio.
@@ -129,7 +130,7 @@ make run      # Compila y ejecuta la demo interactiva
 
 ### Compilación directa
 ```bash
-g++ -std=c++17 -Wall -Wextra -O2 -static -Iinclude src/main.cpp -o bin/grafos_demo
+g++ -std=c++17 -Wall -Wextra -O2 -static -Isrc src/main.cpp -o bin/grafos_demo
 ```
 
 ---
@@ -156,7 +157,7 @@ compilar_tests.bat
 
 ### Compilación directa
 ```bash
-g++ -std=c++17 -Wall -Wextra -O2 -static -Iinclude tests/test_grafo.cpp -o bin/test_grafo
+g++ -std=c++17 -Wall -Wextra -O2 -static -Isrc tests/test_grafo.cpp -o bin/test_grafo
 ./bin/test_grafo
 ```
 

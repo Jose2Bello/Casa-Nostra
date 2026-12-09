@@ -1,4 +1,4 @@
-﻿#include "../include/grafo.hpp"
+﻿#include "../src/grafo.hpp"
 
 #include <cassert>
 #include <cmath>
