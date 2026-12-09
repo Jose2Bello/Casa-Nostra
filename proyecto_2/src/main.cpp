@@ -1,8 +1,19 @@
 #include "grafo.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <string>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace grafos;
 
@@ -95,6 +106,10 @@ int leerEntero(const std::string& prompt) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             return valor;
         }
+        if (std::cin.eof()) {
+            std::cout << "\nFin de la entrada.\n";
+            std::exit(0);
+        }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         std::cout << "  [!] Entrada inválida. Ingrese un número entero.\n";
@@ -108,6 +123,10 @@ double leerDouble(const std::string& prompt) {
         if (std::cin >> valor) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             return valor;
+        }
+        if (std::cin.eof()) {
+            std::cout << "\nFin de la entrada.\n";
+            std::exit(0);
         }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -202,28 +221,39 @@ void menuInteractivo(Grafo& g) {
 }
 
 int main() {
-    std::cout << "==============================================\n";
-    std::cout << "  PROYECTO 2: LIBRERÍA GENÉRICA DE GRAFOS\n";
-    std::cout << "==============================================\n";
-    std::cout << "1. Ver demostración automática\n";
-    std::cout << "2. Modo interactivo (Lista de Adyacencia)\n";
-    std::cout << "3. Modo interactivo (Matriz de Adyacencia)\n";
-    std::cout << "0. Salir\n";
+#if defined(_WIN32)
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
 
-    int modo = leerEntero("Seleccione modo: ");
-    if (modo == 1) {
-        ejecutarDemostracionAutomatica();
-    } else if (modo == 2) {
-        bool dir = leerEntero("¿Dirigido? (1=Sí, 0=No): ") != 0;
-        bool pond = leerEntero("¿Ponderado? (1=Sí, 0=No): ") != 0;
-        GrafoLista<std::string> g(dir, pond);
-        menuInteractivo(g);
-    } else if (modo == 3) {
-        bool dir = leerEntero("¿Dirigido? (1=Sí, 0=No): ") != 0;
-        bool pond = leerEntero("¿Ponderado? (1=Sí, 0=No): ") != 0;
-        GrafoMatriz<std::string> g(dir, pond);
-        menuInteractivo(g);
+    int modo = -1;
+    while (modo != 0) {
+        std::cout << "\n==============================================\n";
+        std::cout << "  PROYECTO 2: LIBRERÍA GENÉRICA DE GRAFOS\n";
+        std::cout << "==============================================\n";
+        std::cout << "1. Ver demostración automática\n";
+        std::cout << "2. Modo interactivo (Lista de Adyacencia)\n";
+        std::cout << "3. Modo interactivo (Matriz de Adyacencia)\n";
+        std::cout << "0. Salir\n";
+
+        modo = leerEntero("Seleccione modo: ");
+        if (modo == 1) {
+            ejecutarDemostracionAutomatica();
+        } else if (modo == 2) {
+            bool dir = leerEntero("¿Dirigido? (1=Sí, 0=No): ") != 0;
+            bool pond = leerEntero("¿Ponderado? (1=Sí, 0=No): ") != 0;
+            GrafoLista<std::string> g(dir, pond);
+            menuInteractivo(g);
+        } else if (modo == 3) {
+            bool dir = leerEntero("¿Dirigido? (1=Sí, 0=No): ") != 0;
+            bool pond = leerEntero("¿Ponderado? (1=Sí, 0=No): ") != 0;
+            GrafoMatriz<std::string> g(dir, pond);
+            menuInteractivo(g);
+        } else if (modo != 0) {
+            std::cout << "  [!] Opción inválida.\n";
+        }
     }
 
+    std::cout << "Hasta luego.\n";
     return 0;
 }
