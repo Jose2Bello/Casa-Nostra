@@ -129,6 +129,7 @@ make run      # Compila y ejecuta la demo interactiva
 - Ejecutar `ejecutar.bat` para compilar y abrir la demo
 
 ### Compilación directa
+En Windows/MinGW se agrega `-static` para que el ejecutable no dependa de DLLs externas:
 ```bash
 g++ -std=c++17 -Wall -Wextra -O2 -static -Isrc src/main.cpp -o bin/grafos_demo
 ```
