@@ -13,6 +13,7 @@ proyecto 2/
 ├── README.md
 ├── Makefile
 ├── compilar.bat
+├── compilar_tests.bat
 ├── ejecutar.bat
 ├── include/
 │   ├── grafo.hpp              <- Cabecera única "incluir y usar"
@@ -22,6 +23,8 @@ proyecto 2/
 │   └── grafo_matriz.hpp       <- Implementación con Matriz de Adyacencia
 ├── src/
 │   └── main.cpp               <- Demostración y menú interactivo
+├── tests/
+│   └── test_grafo.cpp         <- Pruebas automatizadas de la librería
 └── bin/
     └── .gitkeep
 ```
@@ -126,7 +129,35 @@ make run      # Compila y ejecuta la demo interactiva
 
 ### Compilación directa
 ```bash
-g++ -std=c++17 -Wall -Wextra -O2 -Iinclude src/main.cpp -o bin/grafos_demo
+g++ -std=c++17 -Wall -Wextra -O2 -static -Iinclude src/main.cpp -o bin/grafos_demo
+```
+
+---
+
+## Pruebas automatizadas
+
+El archivo `tests/test_grafo.cpp` verifica las dos implementaciones (`GrafoLista<T>` y `GrafoMatriz<T>`) con **277 verificaciones** que cubren:
+
+- Operaciones básicas, recorridos, caminos mínimos (BFS, Dijkstra, Bellman-Ford, Floyd-Warshall) y MST (Prim, Kruskal).
+- Métricas y operaciones complementarias: `actualizarPeso`, `grado`, `densidad`, `eliminarArista`, `obtenerAdyacentes` y `componentesConexas`.
+- Tipos personalizados, incluido un tipo **sin constructor por defecto** y sin `operator<<`.
+- Resiliencia: índices fuera de rango, desbordamientos, pesos `NaN`/`Inf`, vértices inexistentes y operaciones inválidas.
+- Seguridad de memoria: copias interrumpidas y `limpiar()` sin fugas (con un tipo que cuenta instancias y lanza al copiarse).
+
+### Linux / macOS
+```bash
+make test
+```
+
+### Windows
+```bat
+compilar_tests.bat
+```
+
+### Compilación directa
+```bash
+g++ -std=c++17 -Wall -Wextra -O2 -static -Iinclude tests/test_grafo.cpp -o bin/test_grafo
+./bin/test_grafo
 ```
 
 ---

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 using namespace grafos;
@@ -32,6 +33,47 @@ struct DatoOpaco {
         return codigo == otro.codigo;
     }
 };
+
+// Tipo SIN constructor por defecto y SIN operator<<: la libreria debe
+// construir sus elementos sin exigir T().
+struct SinDefault {
+    int clave;
+    explicit SinDefault(int c) : clave(c) {}
+
+    bool operator==(const SinDefault& otro) const {
+        return clave == otro.clave;
+    }
+};
+
+// Tipo que cuenta instancias vivas y puede fallar al copiarse, para verificar
+// que no queden fugas de memoria si una copia lanza una excepcion.
+struct DatoContado {
+    static int vivos;
+    static int copiasPermitidas;
+
+    int valor;
+    explicit DatoContado(int v) : valor(v) { ++vivos; }
+
+    DatoContado(const DatoContado& otro) : valor(otro.valor) {
+        if (copiasPermitidas <= 0) {
+            throw std::runtime_error("copia no permitida");
+        }
+        --copiasPermitidas;
+        ++vivos;
+    }
+
+    DatoContado& operator=(const DatoContado& otro) {
+        valor = otro.valor;
+        return *this;
+    }
+
+    ~DatoContado() { --vivos; }
+
+    bool operator==(const DatoContado& otro) const { return valor == otro.valor; }
+};
+
+int DatoContado::vivos = 0;
+int DatoContado::copiasPermitidas = 0;
 
 static int pruebasPasadas = 0;
 
@@ -295,6 +337,200 @@ int probarResilienciaAFallos() {
     return 0;
 }
 
+template <template <typename> class GrafoTpl>
+int probarTiposSinConstructorPorDefecto() {
+    GrafoTpl<SinDefault> g(true, true);
+    SinDefault a(1);
+    SinDefault b(2);
+    SinDefault c(3);
+
+    VERIFICAR(g.agregarVertice(a));
+    VERIFICAR(g.agregarVertice(b));
+    VERIFICAR(g.agregarVertice(c));
+    VERIFICAR(g.agregarArista(a, b, 2.0));
+    VERIFICAR(g.agregarArista(b, c, 3.0));
+    VERIFICAR(g.agregarArista(a, c, 10.0));
+
+    auto ruta = g.dijkstra(a, c);
+    VERIFICAR(ruta.existe);
+    VERIFICAR(std::fabs(ruta.costoTotal - 5.0) < 1e-9);
+    VERIFICAR(ruta.camino.tamano() == 3);
+
+    auto adyacentes = g.obtenerAdyacentes(a);
+    VERIFICAR(adyacentes.tamano() == 2);
+    VERIFICAR(adyacentes[0].indiceDestino == 1);
+
+    auto fw = g.floydWarshall();
+    VERIFICAR(std::fabs(fw.distancia(0, 2) - 5.0) < 1e-9);
+
+    GrafoTpl<SinDefault> noDirigido(false, false);
+    noDirigido.agregarVertice(a);
+    noDirigido.agregarVertice(b);
+    noDirigido.agregarVertice(c);
+    noDirigido.agregarArista(a, b);
+    noDirigido.agregarArista(b, c);
+
+    auto mst = noDirigido.kruskal();
+    VERIFICAR(mst.esCompleto);
+    VERIFICAR(mst.aristas.tamano() == 2);
+    VERIFICAR(noDirigido.bfs(a).tamano() == 3);
+    VERIFICAR(noDirigido.dfs(a).tamano() == 3);
+
+    // Copia profunda y movimiento sin depender de T()
+    GrafoTpl<SinDefault> copia(g);
+    VERIFICAR(copia.cantidadVertices() == 3);
+    VERIFICAR(copia.eliminarVertice(c));
+    VERIFICAR(copia.cantidadVertices() == 2);
+    VERIFICAR(g.cantidadVertices() == 3);
+
+    GrafoTpl<SinDefault> movido(std::move(copia));
+    VERIFICAR(movido.cantidadVertices() == 2);
+    VERIFICAR(copia.estaVacio());
+
+    return 0;
+}
+
+template <template <typename> class GrafoTpl>
+int probarOperacionesComplementarias() {
+    GrafoTpl<int> g(false, true);
+    for (int i = 1; i <= 5; ++i) {
+        VERIFICAR(g.agregarVertice(i));
+    }
+
+    VERIFICAR(g.agregarArista(1, 2, 1.0));
+    VERIFICAR(g.agregarArista(1, 3, 2.0));
+    VERIFICAR(g.agregarArista(2, 3, 3.0));
+    VERIFICAR(g.agregarArista(3, 4, 4.0));
+
+    // Grado y densidad
+    VERIFICAR(g.grado(3) == 3);
+    VERIFICAR(g.grado(5) == 0);
+    VERIFICAR(std::fabs(g.densidad() - 0.4) < 1e-9);
+
+    // Actualizacion de pesos en ambos sentidos
+    VERIFICAR(g.actualizarPeso(1, 2, 7.5));
+    VERIFICAR(std::fabs(g.obtenerPeso(2, 1) - 7.5) < 1e-9);
+    VERIFICAR(!g.actualizarPeso(1, 5, 9.0));
+
+    // Adyacencia y componentes
+    auto adyacentes = g.obtenerAdyacentes(3);
+    VERIFICAR(adyacentes.tamano() == 3);
+
+    auto componentes = g.componentesConexas();
+    VERIFICAR(componentes.tamano() == 2);
+    VERIFICAR(!g.esConexo());
+
+    // Eliminacion de aristas (existente e inexistente)
+    VERIFICAR(g.eliminarArista(4, 3));
+    VERIFICAR(!g.existeArista(3, 4));
+    VERIFICAR(g.cantidadAristas() == 3);
+    VERIFICAR(!g.eliminarArista(3, 4));
+    VERIFICAR(!g.eliminarArista(1, 5));
+
+    g.limpiar();
+    VERIFICAR(g.estaVacio());
+    VERIFICAR(g.cantidadAristas() == 0);
+
+    // Grado en grafo dirigido: entrada + salida
+    GrafoTpl<int> dirigido(true, false);
+    for (int i = 1; i <= 3; ++i) {
+        dirigido.agregarVertice(i);
+    }
+    dirigido.agregarArista(1, 2);
+    dirigido.agregarArista(2, 3);
+    dirigido.agregarArista(3, 1);
+
+    VERIFICAR(dirigido.gradoEntrada(1) == 1);
+    VERIFICAR(dirigido.gradoSalida(1) == 1);
+    VERIFICAR(dirigido.grado(1) == 2);
+    VERIFICAR(std::fabs(dirigido.densidad() - 0.5) < 1e-9);
+
+    return 0;
+}
+
+int probarSeguridadDeMemoria() {
+    DatoContado::vivos = 0;
+    DatoContado::copiasPermitidas = 1000;
+
+    // Arreglo: una copia que falla a mitad no debe fugar ni corromper el original
+    {
+        ArregloDinamico<DatoContado> arr;
+        for (int i = 0; i < 4; ++i) {
+            arr.agregar(DatoContado(i));
+        }
+        VERIFICAR(DatoContado::vivos == 4);
+
+        DatoContado::copiasPermitidas = 2;
+        bool lanzo = false;
+        try {
+            ArregloDinamico<DatoContado> copia(arr);
+        } catch (const std::runtime_error&) {
+            lanzo = true;
+        }
+        VERIFICAR(lanzo);
+        VERIFICAR(DatoContado::vivos == 4);
+        VERIFICAR(arr.tamano() == 4);
+
+        // limpiar() debe destruir los elementos activos, no solo olvidarlos
+        arr.limpiar();
+        VERIFICAR(DatoContado::vivos == 0);
+
+        DatoContado::copiasPermitidas = 1000;
+        arr.agregar(DatoContado(9));
+        arr.agregar(DatoContado(10));
+        VERIFICAR(arr.tamano() == 2);
+        arr.eliminarUltimo();
+        VERIFICAR(DatoContado::vivos == 1);
+        arr.limpiar();
+        VERIFICAR(DatoContado::vivos == 0);
+    }
+    VERIFICAR(DatoContado::vivos == 0);
+
+    // Cola: copia interrumpida libera los nodos ya copiados
+    DatoContado::copiasPermitidas = 1000;
+    {
+        ColaDinamica<DatoContado> cola;
+        for (int i = 0; i < 3; ++i) {
+            cola.encolar(DatoContado(i));
+        }
+        VERIFICAR(DatoContado::vivos == 3);
+
+        DatoContado::copiasPermitidas = 1;
+        bool lanzo = false;
+        try {
+            ColaDinamica<DatoContado> copia(cola);
+        } catch (const std::runtime_error&) {
+            lanzo = true;
+        }
+        VERIFICAR(lanzo);
+        VERIFICAR(DatoContado::vivos == 3);
+    }
+    VERIFICAR(DatoContado::vivos == 0);
+
+    // Pila: misma garantia durante la copia
+    DatoContado::copiasPermitidas = 1000;
+    {
+        PilaDinamica<DatoContado> pila;
+        for (int i = 0; i < 3; ++i) {
+            pila.apilar(DatoContado(i));
+        }
+        VERIFICAR(DatoContado::vivos == 3);
+
+        DatoContado::copiasPermitidas = 4;
+        bool lanzo = false;
+        try {
+            PilaDinamica<DatoContado> copia(pila);
+        } catch (const std::runtime_error&) {
+            lanzo = true;
+        }
+        VERIFICAR(lanzo);
+        VERIFICAR(DatoContado::vivos == 3);
+    }
+    VERIFICAR(DatoContado::vivos == 0);
+
+    return 0;
+}
+
 int main() {
     if (probarOperacionesBasicasYAlgoritmos<GrafoLista<std::string>>() != 0) return 1;
     if (probarOperacionesBasicasYAlgoritmos<GrafoMatriz<std::string>>() != 0) return 1;
@@ -302,6 +538,11 @@ int main() {
     if (probarDirigidoDAGYBellmanFord<GrafoMatriz<int>>() != 0) return 1;
     if (probarTiposPersonalizados<GrafoLista>() != 0) return 1;
     if (probarTiposPersonalizados<GrafoMatriz>() != 0) return 1;
+    if (probarTiposSinConstructorPorDefecto<GrafoLista>() != 0) return 1;
+    if (probarTiposSinConstructorPorDefecto<GrafoMatriz>() != 0) return 1;
+    if (probarOperacionesComplementarias<GrafoLista>() != 0) return 1;
+    if (probarOperacionesComplementarias<GrafoMatriz>() != 0) return 1;
+    if (probarSeguridadDeMemoria() != 0) return 1;
     if (probarResilienciaAFallos() != 0) return 1;
 
     std::cout << "[OK] Todas las pruebas pasaron exitosamente ("
