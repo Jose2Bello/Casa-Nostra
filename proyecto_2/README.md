@@ -9,7 +9,7 @@ Soporta de forma uniforme **Listas de Adyacencia** (`GrafoLista<T>`) y **Matrice
 ## Estructura del proyecto
 
 ```
-proyecto 2/
+proyecto_2/
 ├── README.md
 ├── Makefile
 ├── compilar.bat
