@@ -400,11 +400,7 @@ public:
         std::size_t n = vertices_.tamano();
         for (std::size_t v = 0; v < n; ++v) {
             if (existe_[pos(u, v)]) {
-                AristaInfo<T> info;
-                info.indiceDestino = v;
-                info.destino = vertices_[v];
-                info.peso = pesos_[pos(u, v)];
-                res.agregar(info);
+                res.agregar(AristaInfo<T>(v, vertices_[v], pesos_[pos(u, v)]));
             }
         }
         return res;

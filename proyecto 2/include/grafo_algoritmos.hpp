@@ -467,7 +467,7 @@ auto componentesConexas(const Grafo& grafo) {
     ArregloDinamico<bool> visitado(n, false);
 
     // Para grafos dirigidos construimos adyacencia no dirigida temporal
-    ArregloDinamico<ArregloDinamico<std::size_t>> adyNoDir(n);
+    ArregloDinamico<ArregloDinamico<std::size_t>> adyNoDir(n, ArregloDinamico<std::size_t>());
     for (std::size_t u = 0; u < n; ++u) {
         auto ady = grafo.obtenerAdyacentesPorIndice(u);
         for (std::size_t i = 0; i < ady.tamano(); ++i) {
@@ -655,7 +655,7 @@ bool esBipartito(const Grafo& grafo) {
     ColaDinamica<std::size_t> cola;
 
     // Adyacencia simétrica para soportar también grafos dirigidos
-    ArregloDinamico<ArregloDinamico<std::size_t>> adySim(n);
+    ArregloDinamico<ArregloDinamico<std::size_t>> adySim(n, ArregloDinamico<std::size_t>());
     for (std::size_t u = 0; u < n; ++u) {
         auto ady = grafo.obtenerAdyacentesPorIndice(u);
         for (std::size_t i = 0; i < ady.tamano(); ++i) {
@@ -722,12 +722,10 @@ ResultadoMST<T> prim(const Grafo& grafo, const T& inicio) {
         enMST[actual.destino] = true;
         ++visitados;
 
-        AristaCompleta<T> arista;
-        arista.indiceOrigen = actual.origen;
-        arista.indiceDestino = actual.destino;
-        arista.origen = grafo.obtenerVertice(actual.origen);
-        arista.destino = grafo.obtenerVertice(actual.destino);
-        arista.peso = actual.peso;
+        AristaCompleta<T> arista(actual.origen, actual.destino,
+                                 grafo.obtenerVertice(actual.origen),
+                                 grafo.obtenerVertice(actual.destino),
+                                 actual.peso);
         res.aristas.agregar(arista);
         res.costoTotal = sumarPesosSeguros(res.costoTotal, actual.peso);
 
@@ -769,12 +767,10 @@ auto kruskal(const Grafo& grafo) {
         for (std::size_t i = 0; i < ady.tamano(); ++i) {
             std::size_t v = ady[i].indiceDestino;
             if (u < v) {
-                AristaCompleta<T> a;
-                a.indiceOrigen = u;
-                a.indiceDestino = v;
-                a.origen = grafo.obtenerVertice(u);
-                a.destino = grafo.obtenerVertice(v);
-                a.peso = ady[i].peso;
+                AristaCompleta<T> a(u, v,
+                                     grafo.obtenerVertice(u),
+                                     grafo.obtenerVertice(v),
+                                     ady[i].peso);
                 aristasOrdenadas.insertar(a);
             }
         }

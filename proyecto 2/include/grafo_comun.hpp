@@ -167,6 +167,10 @@ inline void imprimirDatoSeguro(std::ostream& os, const T& dato) {
 /**
  * @brief Arreglo dinámico genérico con verificación estricta de límites,
  *        protección contra overflow y garantía fuerte de excepciones.
+ *
+ * Usa almacenamiento crudo + placement new, de modo que T no necesita
+ * constructor por defecto: los elementos se construyen al agregarlos y se
+ * destruyen al eliminarlos o al liberar el arreglo.
  */
 template <typename T>
 class ArregloDinamico {
@@ -174,6 +178,52 @@ private:
     T* datos_;
     std::size_t tamano_;
     std::size_t capacidad_;
+
+#if defined(__STDCPP_DEFAULT_NEW_ALIGNMENT__)
+    static constexpr std::size_t ALINEACION_POR_DEFECTO = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
+#else
+    static constexpr std::size_t ALINEACION_POR_DEFECTO = alignof(std::max_align_t);
+#endif
+
+    static T* asignarBloque(std::size_t capacidad) {
+        const std::size_t bytes = multiplicacionSegura(capacidad, sizeof(T));
+        void* bloque = nullptr;
+        try {
+            if constexpr (alignof(T) > ALINEACION_POR_DEFECTO) {
+                bloque = ::operator new(bytes, std::align_val_t{alignof(T)});
+            } else {
+                bloque = ::operator new(bytes);
+            }
+        } catch (const std::bad_alloc&) {
+            throw GrafoMemoriaException("No hay memoria suficiente para reservar el arreglo dinámico.");
+        }
+        return static_cast<T*>(bloque);
+    }
+
+    static void liberarBloque(T* bloque) noexcept {
+        if (bloque == nullptr) return;
+        if constexpr (alignof(T) > ALINEACION_POR_DEFECTO) {
+            ::operator delete(static_cast<void*>(bloque), std::align_val_t{alignof(T)});
+        } else {
+            ::operator delete(static_cast<void*>(bloque));
+        }
+    }
+
+    /// Destruye los elementos activos sin liberar el bloque de memoria.
+    void destruirElementos() noexcept {
+        for (std::size_t i = 0; i < tamano_; ++i) {
+            datos_[i].~T();
+        }
+        tamano_ = 0;
+    }
+
+    /// Destruye los elementos activos y libera el bloque.
+    void liberarTodo() noexcept {
+        destruirElementos();
+        liberarBloque(datos_);
+        datos_ = nullptr;
+        capacidad_ = 0;
+    }
 
     void verificarIndice(std::size_t indice) const {
         if (indice >= tamano_) {
@@ -187,32 +237,42 @@ private:
 public:
     ArregloDinamico() noexcept : datos_(nullptr), tamano_(0), capacidad_(0) {}
 
-    explicit ArregloDinamico(std::size_t tamInicial, const T& valorPorDefecto = T())
+    /**
+     * @brief Construye el arreglo con @p tamInicial copias de @p valorInicial.
+     */
+    explicit ArregloDinamico(std::size_t tamInicial, const T& valorInicial)
         : datos_(nullptr), tamano_(0), capacidad_(0) {
-        if (tamInicial > 0) {
-            reservar(tamInicial);
+        if (tamInicial == 0) return;
+        datos_ = asignarBloque(tamInicial);
+        capacidad_ = tamInicial;
+        try {
             for (std::size_t i = 0; i < tamInicial; ++i) {
-                datos_[i] = valorPorDefecto;
+                ::new (static_cast<void*>(datos_ + i)) T(valorInicial);
+                ++tamano_;
             }
-            tamano_ = tamInicial;
+        } catch (...) {
+            liberarTodo();
+            throw;
         }
     }
 
     ~ArregloDinamico() noexcept {
-        delete[] datos_;
-        datos_ = nullptr;
-        tamano_ = 0;
-        capacidad_ = 0;
+        liberarTodo();
     }
 
     ArregloDinamico(const ArregloDinamico& otro)
         : datos_(nullptr), tamano_(0), capacidad_(0) {
-        if (otro.tamano_ > 0) {
-            reservar(otro.tamano_);
+        if (otro.tamano_ == 0) return;
+        datos_ = asignarBloque(otro.tamano_);
+        capacidad_ = otro.tamano_;
+        try {
             for (std::size_t i = 0; i < otro.tamano_; ++i) {
-                datos_[i] = otro.datos_[i];
+                ::new (static_cast<void*>(datos_ + i)) T(otro.datos_[i]);
+                ++tamano_;
             }
-            tamano_ = otro.tamano_;
+        } catch (...) {
+            liberarTodo();
+            throw;
         }
     }
 
@@ -232,7 +292,7 @@ public:
 
     ArregloDinamico& operator=(ArregloDinamico&& otro) noexcept {
         if (this == &otro) return *this;
-        delete[] datos_;
+        liberarTodo();
         datos_ = otro.datos_;
         tamano_ = otro.tamano_;
         capacidad_ = otro.capacidad_;
@@ -250,30 +310,31 @@ public:
 
     void reservar(std::size_t nuevaCapacidad) {
         if (nuevaCapacidad <= capacidad_) return;
-        T* nuevoBloque = nullptr;
-        try {
-            nuevoBloque = new T[nuevaCapacidad];
-        } catch (const std::bad_alloc&) {
-            throw GrafoMemoriaException("No hay memoria suficiente para reservar el arreglo dinámico.");
-        }
+        T* nuevoBloque = asignarBloque(nuevaCapacidad);
+        std::size_t construidos = 0;
         try {
             for (std::size_t i = 0; i < tamano_; ++i) {
-                nuevoBloque[i] = std::move_if_noexcept(datos_[i]);
+                ::new (static_cast<void*>(nuevoBloque + i)) T(std::move_if_noexcept(datos_[i]));
+                ++construidos;
             }
         } catch (...) {
-            delete[] nuevoBloque;
+            for (std::size_t i = 0; i < construidos; ++i) {
+                nuevoBloque[i].~T();
+            }
+            liberarBloque(nuevoBloque);
             throw;
         }
-        delete[] datos_;
+        liberarTodo();
         datos_ = nuevoBloque;
         capacidad_ = nuevaCapacidad;
+        tamano_ = construidos;
     }
 
     void agregar(const T& elemento) {
         if (tamano_ == capacidad_) {
             reservar(duplicarCapacidadSegura(capacidad_));
         }
-        datos_[tamano_] = elemento;
+        ::new (static_cast<void*>(datos_ + tamano_)) T(elemento);
         ++tamano_;
     }
 
@@ -281,7 +342,7 @@ public:
         if (tamano_ == capacidad_) {
             reservar(duplicarCapacidadSegura(capacidad_));
         }
-        datos_[tamano_] = std::move(elemento);
+        ::new (static_cast<void*>(datos_ + tamano_)) T(std::move(elemento));
         ++tamano_;
     }
 
@@ -290,7 +351,7 @@ public:
             throw GrafoIndiceInvalidoException("No se puede eliminar de un arreglo dinámico vacío.");
         }
         --tamano_;
-        datos_[tamano_] = T();
+        datos_[tamano_].~T();
     }
 
     void eliminarEn(std::size_t indice) {
@@ -299,18 +360,15 @@ public:
             datos_[i] = std::move_if_noexcept(datos_[i + 1]);
         }
         --tamano_;
-        datos_[tamano_] = T();
+        datos_[tamano_].~T();
     }
 
     void limpiar() noexcept {
-        tamano_ = 0;
+        destruirElementos();
     }
 
     void liberarMemoria() noexcept {
-        delete[] datos_;
-        datos_ = nullptr;
-        tamano_ = 0;
-        capacidad_ = 0;
+        liberarTodo();
     }
 
     T& operator[](std::size_t indice) {
@@ -338,9 +396,9 @@ public:
     bool estaVacio() const noexcept { return tamano_ == 0; }
 
     T* begin() noexcept { return datos_; }
-    T* end() noexcept { return datos_ + tamano_; }
+    T* end() noexcept { return datos_ == nullptr ? nullptr : datos_ + tamano_; }
     const T* begin() const noexcept { return datos_; }
-    const T* end() const noexcept { return datos_ + tamano_; }
+    const T* end() const noexcept { return datos_ == nullptr ? nullptr : datos_ + tamano_; }
 };
 
 /**
@@ -671,9 +729,15 @@ public:
  */
 template <typename T>
 struct AristaInfo {
-    std::size_t indiceDestino = 0;
-    T destino{};
-    double peso = 1.0;
+    std::size_t indiceDestino;
+    T destino;
+    double peso;
+
+    AristaInfo(std::size_t indice, const T& dato, double p)
+        : indiceDestino(indice), destino(dato), peso(p) {}
+
+    AristaInfo(std::size_t indice, T&& dato, double p)
+        : indiceDestino(indice), destino(std::move(dato)), peso(p) {}
 };
 
 /**
@@ -681,11 +745,21 @@ struct AristaInfo {
  */
 template <typename T>
 struct AristaCompleta {
-    std::size_t indiceOrigen = 0;
-    std::size_t indiceDestino = 0;
-    T origen{};
-    T destino{};
-    double peso = 1.0;
+    std::size_t indiceOrigen;
+    std::size_t indiceDestino;
+    T origen;
+    T destino;
+    double peso;
+
+    AristaCompleta(std::size_t idxOrigen, std::size_t idxDestino,
+                   const T& datoOrigen, const T& datoDestino, double p)
+        : indiceOrigen(idxOrigen), indiceDestino(idxDestino),
+          origen(datoOrigen), destino(datoDestino), peso(p) {}
+
+    AristaCompleta(std::size_t idxOrigen, std::size_t idxDestino,
+                   T&& datoOrigen, T&& datoDestino, double p)
+        : indiceOrigen(idxOrigen), indiceDestino(idxDestino),
+          origen(std::move(datoOrigen)), destino(std::move(datoDestino)), peso(p) {}
 
     bool operator<(const AristaCompleta& otra) const noexcept {
         return peso < otra.peso;

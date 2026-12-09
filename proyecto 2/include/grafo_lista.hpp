@@ -401,11 +401,7 @@ public:
         validarIndice(u);
         ArregloDinamico<AristaInfo<T>> res;
         for (NodoArista* act = listas_[u]; act != nullptr; act = act->siguiente) {
-            AristaInfo<T> info;
-            info.indiceDestino = act->destino;
-            info.destino = vertices_[act->destino];
-            info.peso = act->peso;
-            res.agregar(info);
+            res.agregar(AristaInfo<T>(act->destino, vertices_[act->destino], act->peso));
         }
         return res;
     }
